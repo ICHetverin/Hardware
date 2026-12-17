@@ -1,0 +1,94 @@
+<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Precision Brewer · 3D</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f4ee;color:#172826;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif}main{display:grid;grid-template-rows:auto 1fr auto;height:100dvh}
+header,footer,nav,.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,footer{margin:0 3vw;justify-content:space-between;padding:20px 0;border-bottom:1px solid #d7d9d2}
+footer{border-top:1px solid #d7d9d2;border-bottom:none;font-size:13px;color:#49605c}
+b{font-size:22px;letter-spacing:-.8px}b:before{content:"";display:inline-block;background:#df763e;border:3px solid #f5f4ee;outline:2px solid #df763e;border-radius:50%;width:10px;height:10px;margin:0 13px 0 3px}
+button{border:1px solid #c8cec6;background:transparent;padding:10px 15px;border-radius:30px;font:inherit;cursor:pointer;color:inherit}
+button:hover{border-color:#233d39}button.on{background:#223c39;color:white}section{position:relative;min-height:0}
+canvas{width:100%;height:100%;touch-action:none;cursor:grab;position:absolute}canvas:active{cursor:grabbing}
+aside{position:absolute;left:3vw;top:3vh;pointer-events:none;font-size:13px;color:#546965;line-height:1.6}strong{font-size:16px;display:block;color:#233d39}input{accent-color:#b95b2e;width:130px}#hint{max-width:230px}#error{position:absolute;inset:30%;font-size:18px}
+@media(max-width:900px){aside{top:10px}#hint{max-width:none}header,footer{padding:12px 0}button{font-size:13px;padding:7px 9px}nav{gap:4px}b{font-size:18px}}
+</style>
+<main><header><b>Precision Brewer</b><nav>
+<button class="on">Сборка</button><button>По слоям</button><button>Внутри</button><button>Крышка</button><button>Платформа</button></nav></header>
+<section><canvas></canvas><aside><strong id="title"></strong><div id="hint"></div></aside><div id="error" hidden>Для интерактивного просмотра нужен WebGL 2. Откройте файл в Safari или Chrome.</div></section>
+<footer><div>Вращение мышью или пальцем · Масштаб колесом</div><div class="controls"><button id="reset">Исходный вид</button><label for="zoom">Масштаб</label><input type="range" id="zoom" min="60" max="300" value="100"></div></footer></main>
+<script>
+const data=/*CAD_DATA*/;
+const canvas=document.querySelector('canvas'),gl=canvas.getContext('webgl2',{antialias:true,alpha:true});
+if(!gl){document.querySelector('#error').hidden=false;throw Error('WebGL2')}
+const program=gl.createProgram();
+function shader(t,src){
+ const s=gl.createShader(t);gl.shaderSource(s,'#version 300 es\n'+src);gl.compileShader(s);
+ if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(program,s);
+}
+shader(gl.VERTEX_SHADER,`layout(location=0)in vec3 v;
+uniform float az,el,lift;
+uniform vec2 scale;
+uniform vec3 center;
+out vec3 p;
+void main(){
+ vec3 a=v+vec3(0.,0.,lift)-center;
+ float x=cos(az)*a.x-sin(az)*a.y,y=sin(az)*a.x+cos(az)*a.y;
+ p=vec3(x,sin(el)*y+cos(el)*a.z,cos(el)*y-sin(el)*a.z);
+ gl_Position=vec4(p.xy*scale,p.z/550.,1.);
+}`);
+shader(gl.FRAGMENT_SHADER,`precision highp float;
+in vec3 p;out vec4 outColor;uniform vec3 color;
+void main(){
+ vec3 n=normalize(cross(dFdx(p),dFdy(p)));if(n.z>0.)n=-n;
+ float L=0.53+0.54*max(dot(n,normalize(vec3(-.54,.64,-.74))),0.);
+ float glint=pow(max(dot(n,normalize(vec3(-.29,.33,-.91))),0.),16.);
+ outColor=vec4(color*L+.085*glint+.055*pow(1.-abs(n.z),3.),1.);
+}`);
+gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
+let loc=k=>gl.getUniformLocation(program,k);
+let meshes=data.map(({vertices,faces,name,color,group})=>{
+ let vao=gl.createVertexArray();gl.bindVertexArray(vao);
+ gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices.flat()),gl.STATIC_DRAW);
+ gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+ gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(faces.flat()),gl.STATIC_DRAW);
+ return {vao,count:faces.length*3,group,name,rgb:color.match(/../g).map(c=>parseInt(c,16)/255)};
+});
+const modes=[
+ ['216 × 184 × 50,2 мм','Съёмный коврик толщиной 2 мм включён в высоту.',[0,1,2,3,4,5],24,.84,295],
+ ['Разобранный вид','Расстояния между деталями увеличены для обзора.',[0,1,2,3,4,5],120,.48,398],
+ ['Монтажный отсек','Слева MB102. В центре балка. Справа от неё ESP32, две платы HX711 и зуммер.',[0,1],15,1.23,305],
+ ['Обратная сторона','Четыре прижима экрана и кассета тактовых кнопок.',[2,3],27,-1.17,298],
+ ['144 × 144 мм','Рёбра жёсткости и опора на свободный конец балки.',[4],39,-.87,225]
+];
+let az,el,mode=0;
+const zoom=document.querySelector('#zoom');
+function draw(){
+ let w=canvas.width,h=canvas.height,m=modes[mode],small=w/h<1.4;
+ let s=Number(zoom.value)/100*2*Math.min(w/(m[5]*(small?1.07:1)),h/(m[5]*(mode===1?1:.90)));
+ gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ gl.uniform2f(loc('scale'),s/w,s/h);gl.uniform1f(loc('az'),az);gl.uniform1f(loc('el'),el);
+ gl.uniform3f(loc('center'),mode===4?-30.5:0,0,m[3]);
+ for(let mesh of meshes){
+  if(!m[2].includes(mesh.group))continue;
+  gl.bindVertexArray(mesh.vao);gl.uniform3fv(loc('color'),mesh.rgb);
+  gl.uniform1f(loc('lift'),mode===1?[0,10,94,94,162,193][mesh.group]:0);
+  gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_INT,0);
+ }
+}
+const buttons=[...document.querySelectorAll('nav button')];
+function setMode(i){
+ mode=i;az=mode===3?3.14:-.32;el=modes[mode][4];zoom.value=100;
+ buttons.forEach((b,j)=>b.classList.toggle('on',j===i));
+ document.querySelector('#title').textContent=modes[i][0];document.querySelector('#hint').textContent=modes[i][1];draw()
+}
+buttons.forEach((b,i)=>b.onclick=()=>setMode(i));document.querySelector('#reset').onclick=()=>setMode(mode);
+zoom.oninput=draw;
+let prev;canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);prev=[e.clientX,e.clientY]};
+canvas.onpointermove=e=>{if(!canvas.hasPointerCapture(e.pointerId))return;
+ az+=(e.clientX-prev[0])*.009;el=Math.max(-1.57,Math.min(1.57,el+(e.clientY-prev[1])*.009));
+ prev=[e.clientX,e.clientY];draw()};
+canvas.onwheel=e=>{e.preventDefault();zoom.value=Number(zoom.value)-e.deltaY*.16;draw()};
+new ResizeObserver(()=>{let r=Math.min(2,devicePixelRatio);canvas.width=canvas.clientWidth*r;canvas.height=canvas.clientHeight*r;draw()}).observe(canvas);
+setMode(0);
+</script></html>

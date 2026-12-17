@@ -1,0 +1,102 @@
+{
+  "size_mm": [
+    156,
+    150,
+    47.6
+  ],
+  "intersection_pairs": 98,
+  "conflicts": 0,
+  "platform_travel_check_mm": 1,
+  "stl": [
+    {
+      "file": "04_TFT_clip_1.stl",
+      "size": [
+        12.4,
+        7.0,
+        2.7
+      ],
+      "watertight": true
+    },
+    {
+      "file": "06_Cap_OK.stl",
+      "size": [
+        16.0,
+        16.0,
+        6.0
+      ],
+      "watertight": true
+    },
+    {
+      "file": "05_Carrier_Up.stl",
+      "size": [
+        18.0,
+        25.0,
+        4.5
+      ],
+      "watertight": true
+    },
+    {
+      "file": "06_Cap_Up.stl",
+      "size": [
+        16.0,
+        16.0,
+        6.0
+      ],
+      "watertight": true
+    },
+    {
+      "file": "06_Cap_Back.stl",
+      "size": [
+        16.0,
+        16.0,
+        6.0
+      ],
+      "watertight": true
+    },
+    {
+      "file": "06_Cap_Down.stl",
+      "size": [
+        16.0,
+        16.0,
+        6.0
+      ],
+      "watertight": true
+    },
+    {
+      "file": "03_Platform.stl",
+      "size": [
+        150.0,
+        72.0,
+        22.5
+      ],
+      "watertight": true
+    },
+    {
+      "file": "07_Mat_optional.stl",
+      "size": [
+        147.0,
+        69.0,
+        1.8
+      ],
+      "watertight": true
+    },
+    {
+      "file": "01_Base.stl",
+      "size": [
+        156.0,
+        150.0,
+        32.0
+      ],
+      "watertight": true
+    },
+    {
+      "file": "02_Lid.stl",
+      "size": [
+        156.0,
+        150.0,
+        24.2
+      ],
+      "watertight": true
+    }
+  ]
+}

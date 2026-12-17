@@ -1,0 +1,26 @@
+{
+  "perfboard_mm": [36, 60, 1.6],
+  "beam_mm": [80, 12, 12],
+  "beam_end_margin_mm": 5,
+  "beam_hole_pitch_mm": 15,
+  "beam_fixed_clearance_mm": 5.5,
+  "beam_moving_clearance_mm": 4.5,
+  "tft_mm": [81.8, 50.4, 1.6],
+  "tft_glass_above_pcb_mm": 4.6,
+  "tft_window_mm": [64.4, 46.6],
+  "esp_mm": [65, 29, 1.6],
+  "switch_mm": [6, 6, 5],
+  "platform_gap_mm": 3,
+  "variants": {
+    "Prototype-1": {
+      "case_mm": [122, 176], "deck_mm": [116, 76], "deck_center_y": 46,
+      "screen_xy": [0, -36], "perf_xy": [31, 40], "esp_x": -32,
+      "buttons": [[-39,-74,"Up"],[-13,-74,"Down"],[13,-74,"OK"],[39,-74,"Back"]]
+    },
+    "Prototype-2": {
+      "case_mm": [156, 150], "deck_mm": [150, 72], "deck_center_y": 36,
+      "screen_xy": [-25,-38], "perf_xy": [39, 33], "esp_x": -38,
+      "buttons": [[33,-25,"OK"],[58,-25,"Up"],[33,-53,"Back"],[58,-53,"Down"]]
+    }
+  }
+}
